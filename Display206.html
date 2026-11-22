@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-  <title>Display 206 Rotation Test</title>
+  <title>Display 206 Rotation</title>
   <style>
-    body, html {
+    body,
+    html {
       margin: 0;
       padding: 0;
       height: 100%;
       overflow: hidden;
     }
+
     iframe {
       width: 100%;
       height: 100%;
@@ -16,51 +19,54 @@
     }
   </style>
 </head>
+
 <body>
 
-<iframe id="projectFrame"></iframe>
+  <iframe id="projectFrame"></iframe>
 
-<script>
-  const projects = [  
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/elephant/index.html",
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/basketball/index.html",
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/weather/index.html",     
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/blobby/index.html",
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/Beechy_keen/index.html",
-  ];
+  <script>
+    const projects = [
+      "./Projects/Catch-a-pet/index.html",
+      "./Projects/elephant/index.html",
+      "./Projects/basketball/index.html",
+      "./Projects/blobby/index.html",
+      "./Projects/Beechy_keen/index.html",
+      "./Projects/whiteboard/index.html",
+    ];
 
-  const FIRST_DURATION = 30 * 1000;                 // 30 sec for dummy
-  const ROTATION_INTERVAL = 24 * 60 * 60 * 1000;    // 1 day for other projects
+    const FIRST_DURATION = 30 * 1000;                 // 30 sec for dummy
+    const ROTATION_INTERVAL = 24 * 60 * 60 * 1000;    // 1 day for other projects
 
-  const iframe = document.getElementById("projectFrame");
-  let currentIndex = 0;
+    const iframe = document.getElementById("projectFrame");
+    let currentIndex = 0;
 
-  function startRotation() {
-    // After 30s → go to second project
-    setTimeout(() => {
-      currentIndex = 1;
-      iframe.src = projects[currentIndex];
-
-      // Then rotate every 1 day
-      setInterval(() => {
-        currentIndex = (currentIndex + 1) % projects.length;
+    function startRotation() {
+      // After 30s → go to second project
+      setTimeout(() => {
+        currentIndex = 1;
         iframe.src = projects[currentIndex];
-      }, ROTATION_INTERVAL);
 
-    }, FIRST_DURATION);
-  }
+        // Then rotate every 1 day
+        setInterval(() => {
+          currentIndex = (currentIndex + 1) % projects.length;
+          iframe.src = projects[currentIndex];
+        }, ROTATION_INTERVAL);
 
-  // Wait until first project fully loads
-  iframe.onload = () => {
-    if (currentIndex === 0) {
-      startRotation();
+      }, FIRST_DURATION);
     }
-  };
 
-  // Load first (dummy) project
-  iframe.src = projects[0];
+    // Wait until first project fully loads
+    iframe.onload = () => {
+      if (currentIndex === 0) {
+        startRotation();
+      }
+    };
 
-</script>
+    // Load first (dummy) project
+    iframe.src = projects[0];
+
+  </script>
 
 </body>
+
 </html>

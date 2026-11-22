@@ -1,66 +1,74 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-  <title>Display 221 Rotation Test</title>
+  <title>Display 221 Rotation</title>
   <style>
-    body, html {
+    body,
+    html {
       margin: 0;
       padding: 0;
       height: 100%;
       overflow: hidden;
+      background: #000;
     }
+
     iframe {
       width: 100%;
       height: 100%;
       border: none;
+      display: block;
     }
   </style>
 </head>
+
 <body>
 
-<iframe id="projectFrame"></iframe>
+  <iframe id="projectFrame" allow="camera; microphone; autoplay"></iframe>
 
-<script>
-  const projects = [
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/Beat_the_stat/index.html",   
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/Cat_Breaking_Box/index.html",   
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/whiteboard/index.html",
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/Catch-a-pet/index.html",
-    "https://breakpointsmhc.github.io/BP_Rotation/Projects/Magnetic_Ball/index.html",
-  ];
+  <script>
+    const projects = [
+      "./Projects/Feed_a_Koi/index.html",
+      "./Projects/Archaeology/index.html",
+      "./Projects/Dance_Game/index.html",
+    ];
 
-  const FIRST_DURATION = 30 * 1000;                 // 30 seconds for dummy project
-  const ROTATION_INTERVAL = 24 * 60 * 60 * 1000;    // 1 day for other projects
+    const iframe = document.getElementById("projectFrame");
+    const params = new URLSearchParams(window.location.search);
+    const testSeconds = Number(params.get("test")); // for example test=15
+    let currentIndex = -1;
 
-  const iframe = document.getElementById("projectFrame");
-  let currentIndex = 0;
-
-  function startRotation() {
-    // After 30s → go to second project
-    setTimeout(() => {
-      currentIndex = 1;
-      iframe.src = projects[currentIndex];
-
-      // Then rotate every 1 day
-      setInterval(() => {
-        currentIndex = (currentIndex + 1) % projects.length;
+    function loadProject(index) {
+      if (index === currentIndex) return;
+      currentIndex = index;
+      // unload for a sec so the previous sketch releases the webcam + WebGL
+      iframe.src = "about:blank";
+      setTimeout(() => {
         iframe.src = projects[currentIndex];
-      }, ROTATION_INTERVAL);
-
-    }, FIRST_DURATION);
-  }
-
-  // Wait for first project to load before starting timer
-  iframe.onload = () => {
-    if (currentIndex === 0) {
-      startRotation();
+      }, 500);
     }
-  };
 
-  // Load first project (dummy)
-  iframe.src = projects[0];
+    function getTodayIndex() {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const anchor = new Date(2026, 10, 21); // Nov 21, 2026 (0-indexed month)
+      const days = Math.round((today - anchor) / (24 * 60 * 60 * 1000));
+      return ((days % projects.length) + projects.length) % projects.length;
+    }
 
-</script>
+    if (testSeconds > 0) {
+      let i = 0;
+      loadProject(i);
+      setInterval(() => {
+        i = (i + 1) % projects.length;
+        loadProject(i);
+      }, testSeconds * 1000);
+    } else {
+      loadProject(getTodayIndex());
+      setInterval(() => loadProject(getTodayIndex()), 60 * 1000);
+    }
+  </script>
 
 </body>
+
 </html>
