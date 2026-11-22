@@ -1,37 +1,45 @@
 class DanceScorer {
   constructor(frames, options = {}) {
     this.armSegments = [
-      [11, 13], [13, 15],
-      [12, 14], [14, 16]
+      [11, 13],
+      [13, 15],
+      [12, 14],
+      [14, 16],
     ];
 
     this.legSegments = [
-      [23, 25], [25, 27],
-      [24, 26], [26, 28]
+      [23, 25],
+      [25, 27],
+      [24, 26],
+      [26, 28],
     ];
 
-    let settings = Object.assign({}, {
-      space: "2d",
-      mode: "upper",
-      mirror: true,
-      confidence: 0.3,
-      early: 0.2,
-      late: 0.6,
-      smoothingSeconds: 0.15,
-      maxGap: 0.3,
-      windowSeconds: 2,
-      coverage: 0.75,
-      angleFree: 15,
-      angleZero: 90,
-      formWeight: 0.55,
-      activityNoise: 0.12,
-      stillRatio: 0.15,
-      amplitudeLow: 0.5,
-      amplitudeHigh: 1.8,
-      warpPenalty: 0.035,
-      timingFree: 0.4,
-      timingMaxPenalty: 5
-    }, options);
+    let settings = Object.assign(
+      {},
+      {
+        space: "2d",
+        mode: "upper",
+        mirror: true,
+        confidence: 0.3,
+        early: 0.2,
+        late: 0.6,
+        smoothingSeconds: 0.15,
+        maxGap: 0.3,
+        windowSeconds: 2,
+        coverage: 0.75,
+        angleFree: 15,
+        angleZero: 90,
+        formWeight: 0.55,
+        activityNoise: 0.12,
+        stillRatio: 0.15,
+        amplitudeLow: 0.5,
+        amplitudeHigh: 1.8,
+        warpPenalty: 0.035,
+        timingFree: 0.4,
+        timingMaxPenalty: 5,
+      },
+      options
+    );
 
     let gaps = [];
     for (let i = 1; i < frames.length; i++) {
@@ -45,14 +53,19 @@ class DanceScorer {
 
     Object.assign(this, {
       settings: settings,
-      reference: this.preparePoseFrames(frames, settings.space, false, settings),
+      reference: this.preparePoseFrames(
+        frames,
+        settings.space,
+        false,
+        settings
+      ),
       step: step,
       players: [],
       matched: [],
       next: 0,
       sampleIndex: 0,
       anchor: null,
-      results: []
+      results: [],
     });
 
     this.history = [];
@@ -192,10 +205,14 @@ class DanceScorer {
 
     if (!leftShoulder || !rightShoulder || !leftHip || !rightHip) return null;
 
-    let right = this.unitVector(this.subtractVectors(rightShoulder, leftShoulder));
+    let right = this.unitVector(
+      this.subtractVectors(rightShoulder, leftShoulder)
+    );
     let torso = [];
     for (let i = 0; i < 3; i++) {
-      torso.push((leftShoulder[i] + rightShoulder[i] - leftHip[i] - rightHip[i]) / 2);
+      torso.push(
+        (leftShoulder[i] + rightShoulder[i] - leftHip[i] - rightHip[i]) / 2
+      );
     }
     torso = this.unitVector(torso);
 
@@ -213,7 +230,7 @@ class DanceScorer {
     let forward = [
       right[1] * up[2] - right[2] * up[1],
       right[2] * up[0] - right[0] * up[2],
-      right[0] * up[1] - right[1] * up[0]
+      right[0] * up[1] - right[1] * up[0],
     ];
 
     return [right, up, forward];
@@ -238,7 +255,10 @@ class DanceScorer {
       let frame = frames[i];
       let previous = prepared[prepared.length - 1];
 
-      if (!Number.isFinite(frame.time) || (previous && frame.time <= previous.time)) {
+      if (
+        !Number.isFinite(frame.time) ||
+        (previous && frame.time <= previous.time)
+      ) {
         throw Error("Frame times must be finite and strictly increasing");
       }
 
@@ -267,7 +287,7 @@ class DanceScorer {
             direction = [
               this.dotProduct(direction, axes[0]),
               this.dotProduct(direction, axes[1]),
-              this.dotProduct(direction, axes[2])
+              this.dotProduct(direction, axes[2]),
             ];
           }
 
@@ -277,18 +297,31 @@ class DanceScorer {
       }
 
       let gap = previous ? frame.time - previous.time : Infinity;
-      let weight = settings.smoothingSeconds > 0 ? 1 - Math.exp(-gap / settings.smoothingSeconds) : 1;
+      let weight =
+        settings.smoothingSeconds > 0
+          ? 1 - Math.exp(-gap / settings.smoothingSeconds)
+          : 1;
 
       for (let limb = 0; limb < directions.length; limb++) {
-        if (directions[limb] && previous && previous.dirs[limb] && gap <= settings.maxGap) {
-          directions[limb] = this.smoothDirection(directions[limb], previous.dirs[limb], weight);
+        if (
+          directions[limb] &&
+          previous &&
+          previous.dirs[limb] &&
+          gap <= settings.maxGap
+        ) {
+          directions[limb] = this.smoothDirection(
+            directions[limb],
+            previous.dirs[limb],
+            weight
+          );
         }
       }
 
       prepared.push({
         time: frame.time,
         dirs: directions,
-        valid: this.countDirections(directions) >= Math.ceil(segments.length * 0.75)
+        valid:
+          this.countDirections(directions) >= Math.ceil(segments.length * 0.75),
       });
     }
 
@@ -308,11 +341,13 @@ class DanceScorer {
       if (!a || !b) continue;
 
       let cosine = this.limitNumber(this.dotProduct(a, b), -1, 1);
-      let angle = Math.acos(cosine) * 180 / Math.PI;
+      let angle = (Math.acos(cosine) * 180) / Math.PI;
       angles.push(angle);
 
       let excess = Math.max(0, angle - settings.angleFree);
-      scores.push(this.limitNumber(1 - excess / (settings.angleZero - settings.angleFree)));
+      scores.push(
+        this.limitNumber(1 - excess / (settings.angleZero - settings.angleFree))
+      );
     }
 
     if (angles.length < Math.ceil(reference.dirs.length * 0.75)) return invalid;
@@ -321,7 +356,7 @@ class DanceScorer {
       valid: true,
       angle: this.average(angles),
       cost: this.average(angles) / 90,
-      form: 100 * this.average(scores)
+      form: 100 * this.average(scores),
     };
   }
 
@@ -331,14 +366,17 @@ class DanceScorer {
     if (rowCount === 0 || columnCount === 0) return { path: [], cost: null };
 
     let table = [];
-    for (let i = 0; i < rowCount; i++) table.push(new Array(columnCount).fill(null));
+    for (let i = 0; i < rowCount; i++)
+      table.push(new Array(columnCount).fill(null));
 
     for (let i = 0; i < rowCount; i++) {
       for (let j = 0; j < columnCount; j++) {
         let delay = player[j].time - reference[i].time;
-        if (delay < -settings.early - 1e-8 || delay > settings.late + 1e-8) continue;
+        if (delay < -settings.early - 1e-8 || delay > settings.late + 1e-8)
+          continue;
 
-        let cost = this.compareDirections(reference[i], player[j], settings).cost;
+        let cost = this.compareDirections(reference[i], player[j], settings)
+          .cost;
         cost += 0.0001 * Math.abs(delay);
 
         let states = [];
@@ -355,14 +393,60 @@ class DanceScorer {
           states[startState] = { cost: startCost, prev: null };
         }
 
-        if (i > 0 && j > 0) this.considerPath(table, states, 0, i - 1, j - 1, [0, 1, 2, 3, 4], cost, 0);
+        if (i > 0 && j > 0)
+          this.considerPath(
+            table,
+            states,
+            0,
+            i - 1,
+            j - 1,
+            [0, 1, 2, 3, 4],
+            cost,
+            0
+          );
         if (j > 0 && !(settings.anchor && i === 0)) {
-          this.considerPath(table, states, 1, i, j - 1, [0, 3, 4], cost, settings.warpPenalty);
-          this.considerPath(table, states, 2, i, j - 1, [1], cost, settings.warpPenalty);
+          this.considerPath(
+            table,
+            states,
+            1,
+            i,
+            j - 1,
+            [0, 3, 4],
+            cost,
+            settings.warpPenalty
+          );
+          this.considerPath(
+            table,
+            states,
+            2,
+            i,
+            j - 1,
+            [1],
+            cost,
+            settings.warpPenalty
+          );
         }
         if (i > 0) {
-          this.considerPath(table, states, 3, i - 1, j, [0, 1, 2], cost, settings.warpPenalty);
-          this.considerPath(table, states, 4, i - 1, j, [3], cost, settings.warpPenalty);
+          this.considerPath(
+            table,
+            states,
+            3,
+            i - 1,
+            j,
+            [0, 1, 2],
+            cost,
+            settings.warpPenalty
+          );
+          this.considerPath(
+            table,
+            states,
+            4,
+            i - 1,
+            j,
+            [3],
+            cost,
+            settings.warpPenalty
+          );
         }
 
         table[i][j] = states;
@@ -375,7 +459,10 @@ class DanceScorer {
         let cell = table[rowCount - 1][j];
         if (!cell) continue;
         let candidate = cell[s];
-        if (Number.isFinite(candidate.cost) && (!best || candidate.cost < best.cost)) {
+        if (
+          Number.isFinite(candidate.cost) &&
+          (!best || candidate.cost < best.cost)
+        ) {
           best = { cost: candidate.cost, at: [rowCount - 1, j, s] };
         }
       }
@@ -423,23 +510,34 @@ class DanceScorer {
     }
 
     let knownLimbs = 0;
-    let scores = [], ratios = [], correlations = [], referenceAmounts = [], playerAmounts = [];
+    let scores = [],
+      ratios = [],
+      correlations = [],
+      referenceAmounts = [],
+      playerAmounts = [];
 
     for (let limb = 0; limb < reference[index].dirs.length; limb++) {
-      let referenceIndices = [], pairedIndices = [];
+      let referenceIndices = [],
+        pairedIndices = [];
 
       for (let i = 0; i < indices.length; i++) {
         let frame = indices[i];
         if (!reference[frame].dirs[limb]) continue;
         referenceIndices.push(frame);
-        if (matched[frame] && matched[frame].dirs[limb]) pairedIndices.push(frame);
+        if (matched[frame] && matched[frame].dirs[limb])
+          pairedIndices.push(frame);
       }
 
       if (referenceIndices.length < Math.ceil(indices.length * 0.75)) continue;
-      if (pairedIndices.length < Math.ceil(referenceIndices.length * 0.75) || pairedIndices.length < 4) continue;
+      if (
+        pairedIndices.length < Math.ceil(referenceIndices.length * 0.75) ||
+        pairedIndices.length < 4
+      )
+        continue;
 
       knownLimbs++;
-      let referenceVectors = [], playerVectors = [];
+      let referenceVectors = [],
+        playerVectors = [];
 
       for (let i = 0; i < pairedIndices.length; i++) {
         let frame = pairedIndices[i];
@@ -450,7 +548,9 @@ class DanceScorer {
       let referenceMean = this.meanVector(referenceVectors);
       let playerMean = this.meanVector(playerVectors);
 
-      let referenceEnergy = 0, playerEnergy = 0, sharedChange = 0;
+      let referenceEnergy = 0,
+        playerEnergy = 0,
+        sharedChange = 0;
       for (let i = 0; i < referenceVectors.length; i++) {
         let a = this.subtractVectors(referenceVectors[i], referenceMean);
         let b = this.subtractVectors(playerVectors[i], playerMean);
@@ -459,7 +559,9 @@ class DanceScorer {
         sharedChange += this.dotProduct(a, b);
       }
 
-      let referenceAmount = Math.sqrt(referenceEnergy / referenceVectors.length);
+      let referenceAmount = Math.sqrt(
+        referenceEnergy / referenceVectors.length
+      );
       let playerAmount = Math.sqrt(playerEnergy / playerVectors.length);
 
       if (referenceAmount < settings.activityNoise) continue;
@@ -467,12 +569,18 @@ class DanceScorer {
       let ratio = playerAmount / referenceAmount;
       let correlation = 0;
       if (referenceEnergy * playerEnergy > 1e-12) {
-        correlation = this.limitNumber(sharedChange / Math.sqrt(referenceEnergy * playerEnergy), -1, 1);
+        correlation = this.limitNumber(
+          sharedChange / Math.sqrt(referenceEnergy * playerEnergy),
+          -1,
+          1
+        );
       }
 
       let amplitudeScore = 1;
-      if (ratio < settings.amplitudeLow) amplitudeScore = ratio / settings.amplitudeLow;
-      else if (ratio > settings.amplitudeHigh) amplitudeScore = settings.amplitudeHigh / ratio;
+      if (ratio < settings.amplitudeLow)
+        amplitudeScore = ratio / settings.amplitudeLow;
+      else if (ratio > settings.amplitudeHigh)
+        amplitudeScore = settings.amplitudeHigh / ratio;
 
       scores.push(100 * Math.max(0, correlation) * amplitudeScore);
       ratios.push(ratio);
@@ -494,7 +602,7 @@ class DanceScorer {
       correlation: this.average(correlations),
       activeLimbs: scores.length,
       referenceRMS: this.average(referenceAmounts),
-      playerRMS: this.average(playerAmounts)
+      playerRMS: this.average(playerAmounts),
     };
   }
 
@@ -512,12 +620,17 @@ class DanceScorer {
       trajectory: null,
       lag: null,
       reason: reference.valid ? "missing_player" : "missing_reference",
-      playerIndices: playerIndices
+      playerIndices: playerIndices,
     };
 
     if (!reference.valid || !player) return result;
 
-    let motion = this.compareMovement(index, this.reference, this.matched, settings);
+    let motion = this.compareMovement(
+      index,
+      this.reference,
+      this.matched,
+      settings
+    );
     let delay = player.playerTime - reference.time;
 
     result.form = player.form;
@@ -526,11 +639,19 @@ class DanceScorer {
     let absDelay = Math.abs(delay);
     let timingPenalty = 0;
     if (absDelay > settings.timingFree) {
-      timingPenalty = Math.min(settings.timingMaxPenalty, (absDelay - settings.timingFree) * 5);
+      timingPenalty = Math.min(
+        settings.timingMaxPenalty,
+        (absDelay - settings.timingFree) * 5
+      );
     }
 
     if (motion.state === "unknown") {
-      let referenceMotion = this.compareMovement(index, this.reference, this.reference, settings);
+      let referenceMotion = this.compareMovement(
+        index,
+        this.reference,
+        this.reference,
+        settings
+      );
       result.reason = "insufficient_player_motion_history";
       if (referenceMotion.state === "unknown") {
         result.reason = "reference_motion_unavailable_form_only";
@@ -543,7 +664,9 @@ class DanceScorer {
     let scoreComponent = player.form;
 
     if (motion.state === "moving" && motion.score !== null) {
-      scoreComponent = settings.formWeight * player.form + (1 - settings.formWeight) * motion.score;
+      scoreComponent =
+        settings.formWeight * player.form +
+        (1 - settings.formWeight) * motion.score;
     }
 
     result.score = this.limitNumber(scoreComponent - timingPenalty, 0, 100);
@@ -554,7 +677,12 @@ class DanceScorer {
     if (this.reference.length === 0) return [];
 
     let settings = this.settings;
-    let players = this.preparePoseFrames(history, settings.space, settings.mirror, settings);
+    let players = this.preparePoseFrames(
+      history,
+      settings.space,
+      settings.mirror,
+      settings
+    );
     let newResults = [];
 
     while (this.next < this.reference.length) {
@@ -565,17 +693,25 @@ class DanceScorer {
       let windowStart = targetRef.time - settings.windowSeconds;
       let windowEnd = targetRef.time + settings.late;
 
-      let refWindow = [], refIndices = [];
+      let refWindow = [],
+        refIndices = [];
       for (let i = 0; i < this.reference.length; i++) {
-        if (this.reference[i].time >= windowStart && this.reference[i].time <= windowEnd) {
+        if (
+          this.reference[i].time >= windowStart &&
+          this.reference[i].time <= windowEnd
+        ) {
           refWindow.push(this.reference[i]);
           refIndices.push(i);
         }
       }
 
-      let playerWindow = [], playerIndices = [];
+      let playerWindow = [],
+        playerIndices = [];
       for (let j = 0; j < players.length; j++) {
-        if (players[j].time >= windowStart - settings.early && players[j].time <= windowEnd + settings.late) {
+        if (
+          players[j].time >= windowStart - settings.early &&
+          players[j].time <= windowEnd + settings.late
+        ) {
           playerWindow.push(players[j]);
           playerIndices.push(j);
         }
@@ -590,14 +726,21 @@ class DanceScorer {
             let globalR = refIndices[rIdx];
             let pFrame = playerWindow[pIdx];
 
-            if (globalR === this.next && (!this.matched[globalR] || pFrame.valid)) {
-              let diff = this.compareDirections(this.reference[globalR], pFrame, settings);
+            if (
+              globalR === this.next &&
+              (!this.matched[globalR] || pFrame.valid)
+            ) {
+              let diff = this.compareDirections(
+                this.reference[globalR],
+                pFrame,
+                settings
+              );
 
               if (diff.valid) {
                 this.matched[globalR] = {
                   dirs: pFrame.dirs,
                   form: diff.form,
-                  playerTime: pFrame.time
+                  playerTime: pFrame.time,
                 };
               }
             }
