@@ -24,8 +24,6 @@
 
 <body>
 
-  <iframe id="projectFrame" allow="camera; microphone; autoplay"></iframe>
-
   <script>
     const projects = [
       "./Projects/Feed_a_Koi/index.html",
@@ -33,19 +31,46 @@
       "./Projects/Dance_Game/index.html",
     ];
 
-    const iframe = document.getElementById("projectFrame");
     const params = new URLSearchParams(window.location.search);
-    const testSeconds = Number(params.get("test")); // for example test=15
+    const testSeconds = Number(params.get("test")); // e.g. ?test=15
+    let iframe = null;
     let currentIndex = -1;
+    let swapTimer = null;
+
+    function stopMedia(frame) {
+      try {
+        const doc = frame.contentDocument;
+        if (!doc) return;
+        doc.querySelectorAll("video, audio").forEach((el) => {
+          if (el.srcObject && el.srcObject.getTracks) {
+            el.srcObject.getTracks().forEach((t) => t.stop());
+          }
+          el.srcObject = null;
+        });
+      } catch (_) { }
+    }
 
     function loadProject(index) {
       if (index === currentIndex) return;
       currentIndex = index;
-      // unload for a sec so the previous sketch releases the webcam + WebGL
-      iframe.src = "about:blank";
-      setTimeout(() => {
-        iframe.src = projects[currentIndex];
-      }, 500);
+      clearTimeout(swapTimer);
+
+      const hadPrevious = Boolean(iframe);
+      if (iframe) {
+        stopMedia(iframe);
+        iframe.src = "about:blank";
+        iframe.remove();
+        iframe = null;
+      }
+
+      swapTimer = setTimeout(() => {
+        const next = document.createElement("iframe");
+        next.id = "projectFrame";
+        next.setAttribute("allow", "camera; microphone; autoplay");
+        next.src = projects[currentIndex];
+        document.body.appendChild(next);
+        iframe = next;
+      }, hadPrevious ? 1000 : 0);
     }
 
     function getTodayIndex() {

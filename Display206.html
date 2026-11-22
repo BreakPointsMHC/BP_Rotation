@@ -10,19 +10,19 @@
       padding: 0;
       height: 100%;
       overflow: hidden;
+      background: #000;
     }
 
     iframe {
       width: 100%;
       height: 100%;
       border: none;
+      display: block;
     }
   </style>
 </head>
 
 <body>
-
-  <iframe id="projectFrame"></iframe>
 
   <script>
     const projects = [
@@ -30,41 +30,71 @@
       "./Projects/elephant/index.html",
       "./Projects/basketball/index.html",
       "./Projects/blobby/index.html",
-      "./Projects/Beechy_keen/index.html",
+      "./Projects/Greedy_Goose/index.html",
       "./Projects/whiteboard/index.html",
     ];
 
-    const FIRST_DURATION = 30 * 1000;                 // 30 sec for dummy
-    const ROTATION_INTERVAL = 24 * 60 * 60 * 1000;    // 1 day for other projects
+    const params = new URLSearchParams(window.location.search);
+    const testSeconds = Number(params.get("test")); // e.g. ?test=20
+    let iframe = null;
+    let currentIndex = -1;
+    let swapTimer = null;
 
-    const iframe = document.getElementById("projectFrame");
-    let currentIndex = 0;
-
-    function startRotation() {
-      // After 30s → go to second project
-      setTimeout(() => {
-        currentIndex = 1;
-        iframe.src = projects[currentIndex];
-
-        // Then rotate every 1 day
-        setInterval(() => {
-          currentIndex = (currentIndex + 1) % projects.length;
-          iframe.src = projects[currentIndex];
-        }, ROTATION_INTERVAL);
-
-      }, FIRST_DURATION);
+    function stopMedia(frame) {
+      try {
+        const doc = frame.contentDocument;
+        if (!doc) return;
+        doc.querySelectorAll("video, audio").forEach((el) => {
+          if (el.srcObject && el.srcObject.getTracks) {
+            el.srcObject.getTracks().forEach((t) => t.stop());
+          }
+          el.srcObject = null;
+        });
+      } catch (_) { }
     }
 
-    // Wait until first project fully loads
-    iframe.onload = () => {
-      if (currentIndex === 0) {
-        startRotation();
+    function loadProject(index) {
+      if (index === currentIndex) return;
+      currentIndex = index;
+      clearTimeout(swapTimer);
+
+      const hadPrevious = Boolean(iframe);
+      if (iframe) {
+        stopMedia(iframe);
+        iframe.src = "about:blank";
+        iframe.remove();
+        iframe = null;
       }
-    };
 
-    // Load first (dummy) project
-    iframe.src = projects[0];
+      swapTimer = setTimeout(() => {
+        const next = document.createElement("iframe");
+        next.id = "projectFrame";
+        next.setAttribute("allow", "camera; microphone; autoplay");
+        next.src = projects[currentIndex];
+        document.body.appendChild(next);
+        iframe = next;
+      }, hadPrevious ? 1000 : 0);
+    }
 
+    function getTodayIndex() {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const anchor = new Date(2026, 10, 21); // Nov 21, 2026 (0-indexed month)
+      const days = Math.round((today - anchor) / (24 * 60 * 60 * 1000));
+      return ((days % projects.length) + projects.length) % projects.length;
+    }
+
+    if (testSeconds > 0) {
+      let i = 0;
+      loadProject(i);
+      setInterval(() => {
+        i = (i + 1) % projects.length;
+        loadProject(i);
+      }, testSeconds * 1000);
+    } else {
+      loadProject(getTodayIndex());
+      setInterval(() => loadProject(getTodayIndex()), 60 * 1000);
+    }
   </script>
 
 </body>
