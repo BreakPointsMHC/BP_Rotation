@@ -647,7 +647,8 @@ function drawMatchHUD(status, hint, showMatch, value) {
   if (showMatch) {
     y += 14;
     textSize(labelSize);
-    text("Match", padding, y + labelSize * 0.625);
+    const label = value === null ? "Match" : `Match ${Math.round(value)}%`;
+    text(label, padding, y + labelSize * 0.625);
     y += labelSize * 1.25 + 8;
     fill("#555");
     rect(padding, y, maxWidth, 8, 4);

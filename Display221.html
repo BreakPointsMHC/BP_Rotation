@@ -1,18 +1,22 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-  <title>Display 221 Rotation</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BreakPoints Display 221</title>
   <style>
-    body,
-    html {
+    html,
+    body {
       margin: 0;
       padding: 0;
+      width: 100%;
       height: 100%;
       overflow: hidden;
       background: #000;
     }
 
+    #frame-container,
     iframe {
       width: 100%;
       height: 100%;
@@ -23,77 +27,82 @@
 </head>
 
 <body>
+  <div id="frame-container"></div>
 
   <script>
     const projects = [
-      "./Projects/Feed_a_Koi/index.html",
-      "./Projects/Archaeology/index.html",
-      "./Projects/Dance_Game/index.html",
+      "Projects/Feed_a_Koi/index.html",
+      "Projects/Archaeology_Devika/index.html",
+      "Projects/DanceGame_Yolanda/index.html",
+      "Projects/Catch-a-pet-v2/index.html"
     ];
-
+    const ANCHOR_DATE = new Date("2026-12-10T00:00:00");
+    const container = document.getElementById("frame-container");
     const params = new URLSearchParams(window.location.search);
-    const testSeconds = Number(params.get("test")); // e.g. ?test=15
-    let iframe = null;
+    const testSeconds = parseInt(params.get("test"), 10);
+
     let currentIndex = -1;
-    let swapTimer = null;
-
-    function stopMedia(frame) {
-      try {
-        const doc = frame.contentDocument;
-        if (!doc) return;
-        doc.querySelectorAll("video, audio").forEach((el) => {
-          if (el.srcObject && el.srcObject.getTracks) {
-            el.srcObject.getTracks().forEach((t) => t.stop());
-          }
-          el.srcObject = null;
-        });
-      } catch (_) { }
-    }
-
-    function loadProject(index) {
-      if (index === currentIndex) return;
-      currentIndex = index;
-      clearTimeout(swapTimer);
-
-      const hadPrevious = Boolean(iframe);
-      if (iframe) {
-        stopMedia(iframe);
-        iframe.src = "about:blank";
-        iframe.remove();
-        iframe = null;
-      }
-
-      swapTimer = setTimeout(() => {
-        const next = document.createElement("iframe");
-        next.id = "projectFrame";
-        next.setAttribute("allow", "camera; microphone; autoplay");
-        next.src = projects[currentIndex];
-        document.body.appendChild(next);
-        iframe = next;
-      }, hadPrevious ? 1000 : 0);
-    }
+    let currentFrame = null;
 
     function getTodayIndex() {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const anchor = new Date(2026, 10, 21); // Nov 21, 2026 (0-indexed month)
-      const days = Math.round((today - anchor) / (24 * 60 * 60 * 1000));
-      return ((days % projects.length) + projects.length) % projects.length;
+      const diffDays = Math.floor((today - ANCHOR_DATE) / (1000 * 60 * 60 * 24));
+      return ((diffDays % projects.length) + projects.length) % projects.length;
+    }
+
+    function stopMedia(iframe) {
+      if (!iframe) return;
+      try {
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        if (doc) {
+          doc.querySelectorAll("video, audio").forEach(el => {
+            if (el.srcObject) {
+              el.srcObject.getTracks().forEach(track => track.stop());
+              el.srcObject = null;
+            }
+            el.pause();
+          });
+        }
+      } catch (err) {
+        console.warn("stopMedia cleanup warning:", err);
+      }
+    }
+
+    function loadProject(index) {
+      if (index === currentIndex && !testSeconds) return;
+      currentIndex = index;
+
+      if (currentFrame) {
+        stopMedia(currentFrame);
+        currentFrame.remove();
+        currentFrame = null;
+      }
+
+      //wait 1 sec so Chrome or macOS releases the webcam before creating next sketch
+      setTimeout(() => {
+        const iframe = document.createElement("iframe");
+        iframe.src = projects[index];
+        iframe.allow = "camera; microphone; autoplay";
+        container.appendChild(iframe);
+        currentFrame = iframe;
+      }, 1000);
     }
 
     if (testSeconds > 0) {
-      let i = 0;
-      loadProject(i);
+      let idx = 0;
+      loadProject(idx);
       setInterval(() => {
-        i = (i + 1) % projects.length;
-        loadProject(i);
+        idx = (idx + 1) % projects.length;
+        loadProject(idx);
       }, testSeconds * 1000);
     } else {
       loadProject(getTodayIndex());
-      setInterval(() => loadProject(getTodayIndex()), 60 * 1000);
+      setInterval(() => {
+        loadProject(getTodayIndex());
+      }, 60 * 1000); //check every minute for midnight rollover
     }
   </script>
-
 </body>
 
 </html>

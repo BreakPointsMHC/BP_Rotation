@@ -13,10 +13,16 @@ let time;
 let winTime;
 //variable to keep track of if the win happened
 let winNow;
+//text for the timer to function (keeps track of when a hand motion was first detected)
+let startTime
+//variable to track whether the timer is over or not
+let timerOver
 
 //global variables of the graphic objects
 //text of treasures left
 let left;
+//text for the timer
+let timer;
 
 //this will be the object of the top layer of soil the player 'digs' through
 let topLayer;
@@ -52,8 +58,17 @@ function createObjects() {
   left = createGraphics(videoW, videoH/6);
   left.fill(255, 254, 252);
   left.textAlign(CENTER, CENTER);
-  left.textSize(left.width/10, left.height/2);
+  left.textSize(left.height/2);
   left.text("Treasures Left: 3/3", left.width/2, left.height/2);
+
+  //code to create the text of the timer
+  timer = createGraphics(videoW, videoH/6);
+  timer.fill(255, 254, 252);
+  timer.textAlign(CENTER, CENTER);
+  timer.textSize(timer.height/2);
+  timer.text("Time Remaining: 10:00", left.width/2, left.height/2);
+  //set the start time:
+  startTime = -1;
   
   //code to create the top layer of soil
   topLayer = createGraphics(videoW, videoH);
@@ -61,81 +76,86 @@ function createObjects() {
 
   //code to create a treasure (locket)
   //set the object size to a eighth of the screen
-  locket = createGraphics(videoW/4, videoH/4);
+  locket = createGraphics(videoW/8, videoH/8);
   //set the original locket to yellow
   locket.fill(255, 191, 0);
-  locket.circle(locket.width/2, locket.height/2, videoW/12);
+  locket.circle(locket.width/2, locket.height/2, locket.height);
   //add a silver band to the locket
   locket.fill(232, 232, 232);
-  locket.circle(locket.width/2, locket.height/2, videoW/24);
+  locket.circle(locket.width/2, locket.height/2, locket.height/2);
   //add a ruby in the middle
   locket.fill(255, 44, 44);
-  locket.ellipse(locket.width/2, locket.height/2, videoW/48, videoH/48, 6);
+  locket.circle(locket.width/2, locket.height/2, locket.height/4);
 
   //code to create the goblet
-  goblet = createGraphics(videoW/4, videoH/4);
+  goblet = createGraphics(videoW/8, videoH/8);
   goblet.fill(255, 191, 0);
-  goblet.ellipse(goblet.width/2, goblet.height/2, 10, 40);
+  goblet.ellipse(goblet.width/2, goblet.height*0.62, goblet.width/20, goblet.height*0.4);
   goblet.fill(255, 191, 0);
-  goblet.arc(goblet.width/2, goblet.height/2 - 20, 60, 40, 0, PI);
+  goblet.arc(goblet.width/2, goblet.height*0.05, goblet.height*0.9, goblet.height*0.8, 0, PI);
   goblet.fill(255, 191, 0);
-  goblet.arc(goblet.width/2, goblet.height/2 + 20, 40, 20, PI, 0);
+  goblet.arc(goblet.width/2, goblet.height*0.99, goblet.height*0.7, goblet.height*0.4, PI, 0);
 
   //code to create the ring
-  ring = createGraphics(videoW/4, videoH/4);
+  ring = createGraphics(videoW/8, videoH/8);
   ring.noFill()
   ring.stroke(255, 191, 0);
-  ring.strokeWeight(6);
-  ring.circle(ring.width/2, ring.height/2, videoW/16);
+  ring.strokeWeight(ring.height/20);
+  ring.circle(ring.width/2, ring.height*0.62, ring.height*0.7);
   ring.fill(255, 44, 44);
-  ring.strokeWeight(0);
-  ring.circle(ring.width/2, ring.height/2 - ring.height/3, videoW/40);
+  ring.noStroke;
+  ring.circle(ring.width/2, ring.height*0.15, ring.height*0.3);
 
   //code to create small bones
-  smallBones = createGraphics(videoW/4, videoH/4);
+  smallBones = createGraphics(videoW/8, videoH/8);
   //small circle for the head
   smallBones.fill(246, 244, 241);
-  smallBones.circle(smallBones.width/2, smallBones.height/6, videoW/30);
-  //triangle on the head
+  smallBones.circle(smallBones.width/2, smallBones.height*0.14, smallBones.height*0.28);
+  //beak on the head
   smallBones.fill(22, 13, 8);
-  smallBones.triangle(smallBones.width/2 - smallBones.width/20, smallBones.height/6 - smallBones.height/30, smallBones.width/2 + smallBones.width/20, smallBones.height/6 - smallBones.height/30, smallBones.width/2, smallBones.height/6 + smallBones.height/15);
+  smallBones.triangle(smallBones.width/2 - smallBones.height*0.09, smallBones.height*0.14 - smallBones.height/30, smallBones.width/2 + smallBones.height*0.09, smallBones.height*0.14 - smallBones.height/30, smallBones.width/2, smallBones.height*0.14 + smallBones.height/15);  
   //body
   smallBones.fill(246, 244, 241);
-  smallBones.circle(smallBones.width/2, smallBones.height/2, videoW/20);
+  smallBones.circle(smallBones.width/2, smallBones.height/2, smallBones.height/2);
   //wings
   smallBones.fill(246, 244, 241);
-  smallBones.triangle(smallBones.width/2.5, smallBones.height/3, smallBones.width/6, smallBones.height/2.35, smallBones.width/2.7, smallBones.height/1.7, videoW/20);
+  smallBones.triangle(smallBones.width*0.4, smallBones.height*0.3, smallBones.width*0.03, smallBones.height*0.45, smallBones.width*0.38, smallBones.height*0.62);
   smallBones.fill(246, 244, 241);
-  smallBones.triangle(smallBones.width - smallBones.width/2.7, smallBones.height - smallBones.height/2.5, smallBones.width - smallBones.width/7, smallBones.height - smallBones.height/2, smallBones.width - smallBones.width/2.5, smallBones.height - smallBones.height/1.5, videoW/20);
+  smallBones.triangle(smallBones.width*0.6, smallBones.height*0.3, smallBones.width*0.97, smallBones.height*0.45, smallBones.width*0.62, smallBones.height*0.62);
   //legs
   smallBones.fill(246, 244, 241);
-  smallBones.ellipse(smallBones.width/2 - smallBones.width/11, smallBones.height/2 + smallBones.height/4.5, videoW/48, videoH/15);
+  smallBones.ellipse(smallBones.width/2 - smallBones.width/12, smallBones.height*0.75, smallBones.width/24, smallBones.height*0.4); 
   smallBones.fill(246, 244, 241);
-  smallBones.ellipse(smallBones.width/2 + smallBones.width/11, smallBones.height/2 + smallBones.height/4.5, videoW/48, videoH/15);
+  smallBones.ellipse(smallBones.width/2 + smallBones.width/12, smallBones.height*0.75, smallBones.width/24, smallBones.height*0.4);
   //feet
   smallBones.fill(246, 244, 241);
-  smallBones.ellipse(smallBones.width/2.8, smallBones.height - smallBones.height/8, videoW/24, videoH/24);
+  smallBones.ellipse(smallBones.width/2 - smallBones.width/8, smallBones.height*0.93, smallBones.width/6, smallBones.height/10);
   smallBones.fill(246, 244, 241);
-  smallBones.ellipse(smallBones.width - smallBones.width/2.8, smallBones.height - smallBones.height/8, videoW/24, videoH/24);
+  smallBones.ellipse(smallBones.width/2 + smallBones.width/8, smallBones.height*0.93, smallBones.width/6, smallBones.height/10);
 
   //code to create large bones
-  largeBones = createGraphics(videoW/4, videoH/4);
+  largeBones = createGraphics(videoW/8, videoH/8);
   //coloring the lines
   largeBones.noFill()
   largeBones.stroke(246, 244, 241);
-  largeBones.strokeWeight(10);
+  largeBones.strokeWeight(largeBones.height/18);
   //fish ribs
-  largeBones.line(largeBones.width/1.37, largeBones.height/4, largeBones.width/1.2, largeBones.height/1.5);
-  largeBones.line(largeBones.width/1.8, largeBones.height/6, largeBones.width/1.4, largeBones.height/1.2);
-  largeBones.line(largeBones.width/2.5, largeBones.height/8, largeBones.width/1.7, largeBones.height/1.05);
-  largeBones.line(largeBones.width/3.8, largeBones.height/4, largeBones.width/2.35, largeBones.height/1.1);
-  largeBones.line(largeBones.width/5.5, largeBones.height/2, largeBones.width/3.5, largeBones.height/1.1);
+  largeBones.line(largeBones.width*0.27, largeBones.height/2 - largeBones.height*0.18, largeBones.width*0.24, largeBones.height/2 + largeBones.height*0.18);
+  largeBones.line(largeBones.width*0.37, largeBones.height/2 - largeBones.height*0.32, largeBones.width*0.34, largeBones.height/2 + largeBones.height*0.32);
+  largeBones.line(largeBones.width*0.47, largeBones.height/2 - largeBones.height*0.42, largeBones.width*0.44, largeBones.height/2 + largeBones.height*0.42);
+  largeBones.line(largeBones.width*0.57, largeBones.height/2 - largeBones.height*0.36, largeBones.width*0.54, largeBones.height/2 + largeBones.height*0.36);
+  largeBones.line(largeBones.width*0.67, largeBones.height/2 - largeBones.height*0.26, largeBones.width*0.64, largeBones.height/2 + largeBones.height*0.26);
   //fish spine
-  largeBones.line(largeBones.width/6, largeBones.height/1.3, largeBones.width/1.1, largeBones.height/2.5);
-  //fish head
+  largeBones.line(largeBones.width*0.1, largeBones.height/2, largeBones.width*0.85, largeBones.height/2);
+  //fish head and tail
   largeBones.fill(246, 244, 241)
   largeBones.strokeWeight(1);
-  largeBones.triangle(largeBones.width/1.2, largeBones.height/5, largeBones.width * 1.001, largeBones.height/3.3, largeBones.width/1.07, largeBones.height/1.7);
+  largeBones.triangle(largeBones.width*0.14, largeBones.height/2, largeBones.width*0.01, largeBones.height*0.12, largeBones.width*0.01, largeBones.height*0.88);
+  largeBones.triangle(largeBones.width*0.78, largeBones.height*0.12, largeBones.width*0.78, largeBones.height*0.88, largeBones.width*0.99, largeBones.height/2);
+  //eye
+  largeBones.noStroke();
+  largeBones.fill(22, 13, 8);
+  largeBones.circle(largeBones.width*0.88, largeBones.height*0.4, largeBones.height*0.08);
 
   //add all treasures to the array
   treasures.push(locket);
@@ -147,7 +167,6 @@ function createObjects() {
   //initalize the treasure layer
   treasureLayer = createGraphics(videoW, videoH);
 }
-
 
 //function to select 3 random treasures
 //generate x and y coordinates for them so they don't overlap
@@ -166,14 +185,14 @@ function setTreasures() {
   //generate x and y coordinates for the treasures
   //Stamp thtose treasures onto the treasure map
   while (coordinates.length < 3) {
-    let x = random(100, videoW - 100);
-    let y = random(left.height + 50, videoH - 100);
+    let x = random(videoW/16 + 100, (videoW - videoW/16) - 100);
+    let y = random(left.height + 100, (videoH - timer.height) - 100);
     let tooClose = false;
 
   //check to make sure the treasure positions do not overlap
    for (let i = 0; i < coordinates.length; i++) {
      let distance = dist (coordinates[i].x, coordinates[i].y, x, y);
-     if (distance < videoW/4) {
+     if (distance < (videoW/8 + videoH/20)) {
        tooClose = true;
      }
    }
@@ -218,6 +237,8 @@ function setup() {
   image(topLayer, 0, 0);
   //text
   image(left, ((videoW - left.width) / 2), 0);
+  //timer
+  image(timer, ((videoW - timer.width) / 2), (videoH - timer.height));
 }
 
 function draw() {
@@ -232,12 +253,17 @@ function draw() {
   image(topLayer, 0, 0);
   //text
   image(left, ((videoW - left.width) / 2), 0);
-
+  //timer
+  image(timer, ((videoW - timer.width) / 2), (videoH - timer.height));
+  
   //function to dig holes based on hand position
   dig();
 
   //function to detect where the hole is and if the treasure has been uncovered
   detect();
+
+  //function to detect the timer and change it
+  timerChange();
 
   //function to check whether to reset and if so, do it
   reset();
@@ -363,6 +389,9 @@ function checkAllClear() {
 
 //function that draws and places the win screen
 function win() {
+  //set startTime to -1 to stop the timer from running in the background
+  startTime = -1;
+  
   //sets the winTime to the current time
   //it should only run once so that's why it's inside an if statement
   if (winNow == 0) {
@@ -386,13 +415,48 @@ function win() {
   image(winLayer, 0, 0);
 }
 
+//function to do the timer
+function timerChange() {
+  timerOver = -1;
+  
+  // If there are results in the landmarks then let's go through them
+  if (bpDisplays.handResults.multiHandLandmarks?.length > 0) {
+    if (startTime == -1) {
+      startTime = millis();
+    }
+  }
+  
+  if (startTime >= 0) {
+    //this variable tracks the seconds since starting in whole numbers
+    let startSeconds = floor((millis() - startTime) / 1000);
+    //this variable tracks how much time is remaining
+    //max with 0 to make sure it never goes negative
+    let remaining = max(0, 600 - startSeconds);
+
+    //put the time remaining into a time format
+    let timerMinute = floor(remaining/60);
+    let timerSecond = remaining % 60;
+    let timeRemaning = nf(timerMinute, 2) + ":" + nf(timerSecond, 2);
+
+    //redraw the timer with the updated time
+    timer.clear();
+    timer.textAlign(CENTER, CENTER);
+    timer.text("Time Remaining: " + timeRemaning, left.width/2, left.height/2);
+
+    if (remaining == 0) {
+      timerOver = 0;
+    }
+  }
+}
+
 //reset the game to default
 function reset() {
-  //check if 10 seconds have passed without any movement
+  //check if 11 minutes have passed without any movement
   let elapsed = millis() - time;
   //or if 10 seconds have passed since a win
   let winElapsed = millis() - winTime;
-  if (elapsed > 10000 || winElapsed > 10000) {
+  //or if the timer has finished
+  if (elapsed > 660000 || winElapsed > 10000 || timerOver == 0) {
     //if so, reset the treasures
     setTreasures();
     //reset the top layer
@@ -407,11 +471,16 @@ function reset() {
     left.clear()
     left.fill(255, 254, 252);
     left.textAlign(CENTER, CENTER);
-    left.textSize(left.width/10, left.height/2);
+    left.textSize(left.height/2);
     left.text("Treasures Left: 3/3", left.width/2, left.height/2);
     //reset the variables so this doesn't keep running
     time = millis()
     winTime = millis();
+
+    //reset the timer
+    timer.text("Time Remaining: 10:00", left.width/2, left.height/2);
+    startTime = -1;
+    timerOver = -1;
   }
 }
 

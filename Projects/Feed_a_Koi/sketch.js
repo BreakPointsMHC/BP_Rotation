@@ -1,7 +1,8 @@
-//Nov 15, 2026 version: added instruction to pinch fingers+info on the screen & win state & UI 
+// feed a koi by lily tran
+//dec 9 2026 version: feedback ripples for the fish; balanced pacing for feeding; bigger instruction text
 let mr = 0.01;
 let video;
-let pondBg; 
+let pondBg;
 let handPose;
 let hands = [];
 let vehicles = [];
@@ -11,8 +12,8 @@ let ripples = [];
 let debug;
 let wasPinching = { Left: false, Right: false };
 
-//win state settings
-const TARGET_KOI = 40;
+// win state settings
+const TARGET_KOI = 50;
 const WIN_DURATION = 10000; // 10s in ms
 let gameWon = false;
 let winStartTime = 0;
@@ -33,10 +34,6 @@ function setup() {
   video.hide();
 
   handPose.detectStart(video, gotHands);
-  // debug = createCheckbox("Show DNA / Perception", false);
-  // debug.position(20,20);
-  // debug.style("color","#ffffff");
-  // debug.style("font-family","sans-serif");
 
   resetPond();
 }
@@ -48,13 +45,13 @@ function resetPond() {
   ripples = [];
   gameWon = false;
 
-  for (let i = 0; i < 25; i++) {
+  for (let i = 0; i < 2; i++) {
     vehicles.push(new Vehicle(random(width), random(height)));
   }
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 10; i++) {
     food.push(createVector(random(width), random(height)));
   }
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 8; i++) {
     poison.push(createVector(random(width), random(height)));
   }
 }
@@ -69,8 +66,8 @@ function gotHands(results) {
 
 function draw() {
   image(pondBg, 0, 0, width, height);
-  
-  //dark overlay for the text to be clear
+
+  // dark overlay for the text to be clear
   fill(15, 30, 45, 80);
   noStroke();
   rectMode(CORNER);
@@ -79,29 +76,29 @@ function draw() {
   handleHands();
   handleRipples();
 
-  //ambient food & poison trickle
-  if (random(1) < 0.04 && food.length < 80) {
+  // ambient food & poison trickle (keeps idle pond alive without self-winning)
+  if (random(1) < 0.015 && food.length < 15) {
     food.push(createVector(random(width), random(height)));
   }
-  if (random(1) < 0.01 && poison.length < 25) {
+  if (random(1) < 0.006 && poison.length < 12) {
     poison.push(createVector(random(width), random(height)));
   }
 
-  //draw food
+  // draw food
   fill(100, 255, 120);
   noStroke();
   for (let f of food) {
-    circle(f.x, f.y, 8);
+    circle(f.x, f.y, 16);
   }
 
-  //draw poison
+  // draw poison
   fill(255, 70, 70);
   noStroke();
   for (let p of poison) {
-    circle(p.x, p.y, 8);
+    circle(p.x, p.y, 16);
   }
 
-  //update & draw koi
+  // update & draw koi
   for (let i = vehicles.length - 1; i >= 0; i--) {
     let v = vehicles[i];
     v.boundaries();
@@ -123,7 +120,7 @@ function draw() {
     vehicles.push(new Vehicle(random(width), random(height)));
   }
 
-  // Trigger win state at 40 koi
+  // trigger win state at TARGET_KOI
   if (!gameWon && vehicles.length >= TARGET_KOI) {
     gameWon = true;
     winStartTime = millis();
@@ -144,7 +141,7 @@ function handleHands() {
     let wrist = hand.keypoints[0];
     let midKnuckle = hand.keypoints[9];
 
-    //normalize pinch threshold against hand size so depth doesn't break detection
+    // normalize pinch threshold against hand size so depth doesn't break detection
     let pinchDist = dist(thumb.x, thumb.y, index.x, index.y);
     let handScale = dist(wrist.x, wrist.y, midKnuckle.x, midKnuckle.y);
     let isPinching = pinchDist < handScale * 0.45;
@@ -157,12 +154,12 @@ function handleHands() {
     let midY = (thumbY + indexY) / 2;
 
     if (isPinching) {
-      //drop a burst of 4 pellets on initial pinch, plus trickle if held
-      if (!wasPinching[side] || frameCount % 12 === 0) {
+      // drop a burst of 5 pellets on initial pinch and steady trickle if held
+      if (!wasPinching[side] || frameCount % 7 === 0) {
         if (food.length < 150) {
-          let count = !wasPinching[side] ? 4 : 1;
+          let count = !wasPinching[side] ? 5 : 2;
           for (let i = 0; i < count; i++) {
-            food.push(createVector(midX + random(-18, 18), midY + random(-18, 18)));
+            food.push(createVector(midX + random(-24, 24), midY + random(-24, 24)));
           }
           ripples.push({ x: midX, y: midY, r: 10, alpha: 220, col: [100, 255, 120] });
         }
@@ -172,11 +169,11 @@ function handleHands() {
       noStroke();
       circle(midX, midY, 26);
     } else {
-      //water ripple
+      // water ripple
       if (frameCount % 15 === 0) {
         ripples.push({ x: indexX, y: indexY, r: 5, alpha: 120, col: [150, 210, 255] });
       }
-      //draw pinch between thumb and index finger
+      // draw pinch between thumb and index finger
       stroke(255, 255, 255, 90);
       strokeWeight(2);
       line(thumbX, thumbY, indexX, indexY);
@@ -208,28 +205,36 @@ function handleRipples() {
 function drawInstructions() {
   push();
 
-  //top
+  // top headline + subline
   noStroke();
+  textAlign(CENTER, TOP);
+
   fill(255);
   textStyle(BOLD);
-
-  textAlign(CENTER, TOP);
-  textSize(24);
+  textSize(34);
   text(
-    "pinch your fingers 🤏 to feed the koi!",
+    "pinch 🤏 to feed the koi (🟢) & lure them away from poison (🔴)",
     width / 2,
     20
   );
 
-  textAlign(LEFT, TOP);
-  textSize(22);
+  fill(210, 230, 245);
+  textStyle(NORMAL);
+  textSize(24);
   text(
-    `🐟 # of Koi: ${vehicles.length}\n🟢 = food \n🔴 = poison`,
-    30,
-    25
+    "tips: hungry or poisoned koi fade away! well-fed koi multiply",
+    width / 2,
+    68
   );
 
-  //bottom
+  // top-left counter
+  textAlign(LEFT, TOP);
+  fill(255);
+  textStyle(BOLD);
+  textSize(22);
+  text(`🐟 # of Koi: ${vehicles.length}`, 30, 25);
+
+  // bottom
   let subSize = 24;
   let botBoxW = constrain(width * 0.56, 440, 840);
   let botBoxH = subSize * 4.2;
@@ -319,12 +324,13 @@ class Vehicle {
     this.maxspeed = 5;
     this.maxforce = 0.5;
     this.health = 1;
+    this.foodEaten = 0;
 
     this.dna = [];
     if (dna === undefined) {
-      this.dna[0] = random(-2, 2);
-      this.dna[1] = random(-2, 2);
-      this.dna[2] = random(20, 100);
+      this.dna[0] = random(0.2, 2);   //biased to seek food
+      this.dna[1] = random(-2, 0.5);  // biased to avoid poison
+      this.dna[2] = random(40, 140);  //wider food perception
       this.dna[3] = random(20, 100);
     } else {
       this.dna[0] = dna[0] + (random(1) < mr ? random(-0.1, 0.1) : 0);
@@ -335,7 +341,7 @@ class Vehicle {
   }
 
   update() {
-    this.health = constrain(this.health - 0.004, -0.1, 1);
+    this.health = constrain(this.health - 0.0016, -0.1, 1);
     this.velocity.add(this.acceleration);
     this.velocity.limit(this.maxspeed);
     this.position.add(this.velocity);
@@ -347,8 +353,8 @@ class Vehicle {
   }
 
   behaviors(good, bad) {
-    const steerG = this.eat(good, 0.25, this.dna[2]);
-    const steerB = this.eat(bad, -0.75, this.dna[3]);
+    const steerG = this.eat(good, 0.35, this.dna[2]);
+    const steerB = this.eat(bad, -0.35, this.dna[3]);
 
     steerG.mult(this.dna[0]);
     steerB.mult(this.dna[1]);
@@ -358,7 +364,15 @@ class Vehicle {
   }
 
   clone() {
-    if (random(1) < 0.002) {
+    if (this.foodEaten >= 4) {
+      this.foodEaten = 0;
+      ripples.push({
+        x: this.position.x,
+        y: this.position.y,
+        r: 12,
+        alpha: 230,
+        col: [255, 215, 90]
+      });
       return new Vehicle(this.position.x, this.position.y, this.dna);
     }
     return null;
@@ -371,9 +385,20 @@ class Vehicle {
     for (let i = list.length - 1; i >= 0; i--) {
       const d = this.position.dist(list[i]);
 
-      if (d < this.maxspeed + 10) {
+      if (d < this.maxspeed + 18) {
         list.splice(i, 1);
         this.health = constrain(this.health + nutrition, -0.1, 1);
+        if (nutrition > 0) {
+          this.foodEaten++;
+        } else {
+          ripples.push({
+            x: this.position.x,
+            y: this.position.y,
+            r: 12,
+            alpha: 230,
+            col: [255, 70, 70]
+          });
+        }
       } else if (d < record && d < perception) {
         record = d;
         closest = list[i];
@@ -398,13 +423,14 @@ class Vehicle {
   dead() {
     return this.health < 0;
   }
+
   display() {
     const angle = this.velocity.heading() + PI / 2;
 
     push();
     translate(this.position.x, this.position.y);
     rotate(angle);
-    scale(1.6);
+    scale(2.4);
 
     if (debug && debug.checked()) {
       strokeWeight(3);
